@@ -243,31 +243,32 @@ function exerciseKey(li) {
   return text.split("—")[0].trim();
 }
 
-// ウォーミングアップのセクション（h2〜次の h2 の手前）を折りたたみに変換（デフォルト閉）
-function collapseWarmup(rootEl) {
-  const h2 = Array.from(rootEl.querySelectorAll("h2")).find((h) =>
-    h.textContent.includes("ウォーミングアップ")
-  );
-  if (!h2) return;
+// 毎回やる節・条件付きの節（h2〜次の h2 の手前）を折りたたみに変換（デフォルト閉）
+const COLLAPSED_H2 = ["ウォーミングアップ", "体幹トレーニング", "ピラティスマシンが使えたら"];
 
-  const details = document.createElement("details");
-  details.className = "warmup";
-  const summary = document.createElement("summary");
-  summary.textContent = h2.textContent;
-  details.appendChild(summary);
+function collapseSections(rootEl) {
+  rootEl.querySelectorAll("h2").forEach((h2) => {
+    if (!COLLAPSED_H2.some((t) => h2.textContent.includes(t))) return;
 
-  let node = h2.nextSibling;
-  while (node && !(node.nodeType === Node.ELEMENT_NODE && node.tagName === "H2")) {
-    const next = node.nextSibling;
-    details.appendChild(node);
-    node = next;
-  }
+    const details = document.createElement("details");
+    details.className = "warmup";
+    const summary = document.createElement("summary");
+    summary.textContent = h2.textContent;
+    details.appendChild(summary);
 
-  // 種目一覧は週次チェックリストと同じカード表示にする（チェックボックスは付けない）
-  const list = details.querySelector(":scope > ul");
-  if (list) list.classList.add("warmup-menu");
+    let node = h2.nextSibling;
+    while (node && !(node.nodeType === Node.ELEMENT_NODE && (node.tagName === "H2" || node.tagName === "HR"))) {
+      const next = node.nextSibling;
+      details.appendChild(node);
+      node = next;
+    }
 
-  h2.replaceWith(details);
+    // 種目一覧は週次チェックリストと同じカード表示にする（チェックボックスは付けない）
+    const list = details.querySelector(":scope > ul");
+    if (list) list.classList.add("warmup-menu");
+
+    h2.replaceWith(details);
+  });
 }
 
 // 種目 li 内のネスト箇条書き（- 意識ポイント → キュー）を折りたたみに変換（デフォルト閉）
@@ -410,7 +411,7 @@ async function navigate(sectionId, { push = false } = {}) {
     rewriteInternalLinks(container);
     enhanceTables(container);
     if (section.id === "gym") {
-      collapseWarmup(container);
+      collapseSections(container);
       collapseCues(container);
       enhanceGymChecklist(container);
     }

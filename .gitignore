@@ -1,7 +1,7 @@
 # ============================================================
 # このリポジトリは GitHub Pages（公開元: /docs）として運用する。
 # git 管理対象は /docs・/resource と最小限のメタファイル
-# （README.md / CLAUDE.md / .gitignore / .claude/skills/）。
+# （README.md / AGENTS.md / .gitignore / .agents/skills/ / archive/claude/）。
 # ============================================================
 
 # macOS

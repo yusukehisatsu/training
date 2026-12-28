@@ -401,15 +401,48 @@ a:hover { color: var(--c-accent); }
   transition: width 0.25s ease;
 }
 .week-progress__text {
-  margin: 6px 0 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  margin-bottom: 5px;
   font-weight: 700;
-  font-size: 0.95rem;
-  color: var(--c-accent-strong);
+  font-variant-numeric: tabular-nums;
 }
-.week-progress__text small {
-  margin-left: 8px;
-  font-weight: 500;
-  color: var(--c-muted);
+.week-progress__text strong {
+  color: var(--c-accent-strong);
+  font-size: 1.35rem;
+}
+.week-progress small {
+  display: block;
+  margin-top: 5px;
+  font-size: 0.8rem;
+  color: var(--c-text-soft);
+}
+.content h2.checklist-heading {
+  margin: 26px 0 4px;
+}
+.checklist-note summary {
+  cursor: pointer;
+  color: var(--c-text-soft);
+  font-size: 0.9rem;
+  padding: 10px 0;
+}
+.checklist-note summary::marker {
+  color: var(--c-accent);
+}
+.content h3:has(.group-count) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 16px 0 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--c-border);
+  font-size: 1.1rem;
+}
+.content ul.week-menu details.cues > summary {
+  color: var(--c-text-soft);
 }
 
 /* グループ見出しの達成バッジ（例: 2/4） */

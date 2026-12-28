@@ -193,13 +193,17 @@ function enhanceTables(rootEl) {
 const CHECK_STORE_KEY = "gymWeekChecks";
 const CHECK_WEEK_KEY = "gymWeekStart";
 
+// UTC のアクセサで日本の暦を扱い、端末のタイムゾーンに依存させない。
+const DAY_MS = 86400000;
+const JST_OFFSET = 9 * 3600000;
+function mondayStart(now = Date.now()) {
+  const japan = new Date(now + JST_OFFSET);
+  japan.setUTCHours(0, 0, 0, 0);
+  return japan.getTime() - ((japan.getUTCDay() + 6) % 7) * DAY_MS;
+}
+
 function currentMondayKey() {
-  const now = new Date();
-  const day = now.getDay();               // 0=日 … 6=土
-  const back = day === 0 ? 6 : day - 1;   // 月曜からの経過日数（日曜は前週月曜へ）
-  const m = new Date(now.getFullYear(), now.getMonth(), now.getDate() - back);
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${m.getFullYear()}-${pad(m.getMonth() + 1)}-${pad(m.getDate())}`;
+  return new Date(mondayStart()).toISOString().slice(0, 10);
 }
 
 function loadWeekChecks() {
@@ -342,16 +346,16 @@ function updateWeekProgress(rootEl, boxes) {
     el = document.createElement("div");
     el.className = "week-progress";
     el.innerHTML =
+      '<div class="week-progress__text"><span></span><strong></strong></div>' +
       '<div class="week-progress__bar"><div class="week-progress__fill"></div></div>' +
-      '<p class="week-progress__text"></p>';
+      '<small>毎週月曜 0:00（日本時間）にリセット</small>';
     const h1 = rootEl.querySelector("h1");
     if (h1) h1.after(el);
     else rootEl.insertBefore(el, rootEl.firstChild);
   }
   el.querySelector(".week-progress__fill").style.width = `${pct}%`;
-  el.querySelector(".week-progress__text").innerHTML =
-    `今週のクリア率: ${done} / ${boxes.length} 種目（${pct}%）` +
-    `<small>毎週月曜0:00にリセット</small>`;
+  el.querySelector(".week-progress__text span").textContent = `今週の達成数　${done} / ${boxes.length} 種目`;
+  el.querySelector(".week-progress__text strong").textContent = `${pct}%`;
 
   // グループ別の分数（各グループ見出しにバッジ表示）
   rootEl.querySelectorAll("ul.week-menu").forEach((ul) => {
@@ -372,33 +376,88 @@ function updateWeekProgress(rootEl, boxes) {
   });
 }
 
+let stopChecklist = () => {};
+
+function collapseChecklistNotes(rootEl) {
+  const checklist = Array.from(rootEl.querySelectorAll("h2"))
+    .find(h => h.textContent.trim() === "今週のチェックリスト");
+  if (!checklist) return;
+
+  checklist.classList.add("checklist-heading");
+  for (let node = checklist; node; node = node.nextElementSibling) {
+    if (node !== checklist && node.matches("h2, hr, details.warmup")) break;
+    if (!node.matches("h2, h3")) continue;
+    const note = node.nextElementSibling;
+    if (!note?.matches("blockquote")) continue;
+    const details = document.createElement("details");
+    details.className = "checklist-note";
+    const summary = document.createElement("summary");
+    summary.textContent = node === checklist ? "重量の見方・増やし方" : "種目の順番・注意点";
+    note.replaceWith(details);
+    details.append(summary, note);
+  }
+}
+
 function enhanceGymChecklist(rootEl) {
+  collapseChecklistNotes(rootEl);
   const boxes = Array.from(rootEl.querySelectorAll('input[type="checkbox"]'));
   if (!boxes.length) return;
 
-  const state = loadWeekChecks();
-
-  boxes.forEach((box) => {
+  const keys = boxes.map((box) => {
     const li = box.closest("li");
-    if (li) li.classList.add("exercise");
-    const list = box.closest("ul");
-    if (list) list.classList.add("week-menu");
-
-    const key = li ? exerciseKey(li) : (box.value || "").trim();
-    box.disabled = false;               // marked は disabled で出すため解除
+    li?.classList.add("exercise");
+    box.closest("ul")?.classList.add("week-menu");
+    box.disabled = false;
     box.classList.add("interactive");
-    if (state[key]) box.checked = true;
+    return li ? exerciseKey(li) : box.value.trim();
+  });
+
+  let week;
+  let state;
+  let timer;
+  function refreshWeek() {
+    const nextWeek = currentMondayKey();
+    if (week === nextWeek) return;
+    week = nextWeek;
+    state = loadWeekChecks();
+    boxes.forEach((box, i) => { box.checked = !!state[keys[i]]; });
+    updateWeekProgress(rootEl, boxes);
+  }
+
+  function scheduleReset() {
+    clearTimeout(timer);
+    const now = Date.now();
+    refreshWeek();
+    timer = setTimeout(scheduleReset, mondayStart(now) + 7 * DAY_MS - JST_OFFSET - now);
+  }
+
+  boxes.forEach((box, i) => {
     box.addEventListener("change", () => {
-      state[key] = box.checked;
+      // バックグラウンドでタイマーが遅れた場合も新しい週の操作を残す。
+      const checked = box.checked;
+      refreshWeek();
+      box.checked = checked;
+      state[keys[i]] = checked;
       saveWeekChecks(state);
       updateWeekProgress(rootEl, boxes);
     });
   });
-
-  updateWeekProgress(rootEl, boxes);
+  scheduleReset();
+  document.addEventListener("visibilitychange", scheduleReset);
+  window.addEventListener("pageshow", scheduleReset);
+  stopChecklist = () => {
+    clearTimeout(timer);
+    document.removeEventListener("visibilitychange", scheduleReset);
+    window.removeEventListener("pageshow", scheduleReset);
+  };
 }
 
+let navigationId = 0;
+
 async function navigate(sectionId, { push = false } = {}) {
+  const requestId = ++navigationId;
+  stopChecklist();
+  stopChecklist = () => {};
   const section = SECTION_BY_ID[sectionId] || SECTION_BY_ID[DEFAULT_SECTION];
   setActiveNav(section.id);
 
@@ -407,6 +466,7 @@ async function navigate(sectionId, { push = false } = {}) {
 
   try {
     const md = await loadMarkdown(section);
+    if (requestId !== navigationId) return;
     container.innerHTML = renderMarkdown(md);
     rewriteInternalLinks(container);
     enhanceTables(container);
@@ -421,6 +481,7 @@ async function navigate(sectionId, { push = false } = {}) {
     document.title = `${section.label} | Training Notes`;
     window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
   } catch (err) {
+    if (requestId !== navigationId) return;
     console.error(err);
     container.innerHTML = `
       <div class="error">
@@ -445,9 +506,6 @@ function init() {
   buildNav();
 
   window.addEventListener("hashchange", () => {
-    navigate(getSectionFromHash(), { push: false });
-  });
-  window.addEventListener("popstate", () => {
     navigate(getSectionFromHash(), { push: false });
   });
 

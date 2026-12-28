@@ -661,3 +661,62 @@ a:hover { color: var(--c-accent); }
     animation-duration: 0.01ms !important;
   }
 }
+
+/* ゴルフ：要点を先に表示し、個別の解説は開いて読む */
+.golf-guide h1 { margin-bottom: 16px; padding-bottom: 8px; }
+.golf-guide h2 { margin: 24px 0 10px; font-size: 1.08rem; }
+.golf-guide h1 + h2 { margin-top: 0; }
+.golf-guide > ul,
+.golf-panel > ul {
+  list-style: none;
+  margin: 0;
+  padding: 6px 14px;
+  font-size: .94rem;
+  line-height: 1.55;
+}
+.golf-guide > ul { background: var(--c-surface-2); border-radius: var(--radius-md); }
+.golf-guide > ul > li,
+.golf-panel > ul > li {
+  display: grid;
+  grid-template-columns: 5em 1fr;
+  gap: 8px;
+  margin: 0;
+  padding: 7px 0;
+}
+.golf-guide > ul > li { grid-template-columns: 3.2em 1fr; }
+.golf-guide > ul strong,
+.golf-panel > ul strong { color: var(--c-accent-strong); }
+.golf-clubs { display: flex; gap: 4px; margin-bottom: 8px; }
+.golf-clubs button {
+  flex: 1;
+  font: inherit;
+  font-size: clamp(.78rem, 3.7vw, .95rem);
+  font-weight: 700;
+  min-height: 44px;
+  padding: 4px 0;
+  cursor: pointer;
+  color: var(--c-text-soft);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: 8px;
+}
+.golf-clubs [aria-pressed="true"] {
+  color: white;
+  background: var(--c-accent-strong);
+  border-color: var(--c-accent-strong);
+}
+.golf-panel {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+}
+.golf-panel > details { padding: 0 14px; border-top: 1px solid var(--c-border); }
+.golf-guide > p { margin: 6px 0 10px; font-size: .85rem; color: var(--c-text-soft); }
+.golf-note { border-bottom: 1px solid var(--c-border); }
+.golf-note > summary, .golf-panel > details > summary {
+  cursor: pointer;
+  font-size: .94rem;
+  font-weight: 600;
+  padding: 11px 0;
+}
+.golf-note > summary::marker, .golf-panel summary { color: var(--c-accent-strong); }

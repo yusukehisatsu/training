@@ -314,6 +314,83 @@ function collapseCues(rootEl) {
   });
 }
 
+function organizeGolf(root) {
+  const headings = [...root.querySelectorAll("h2")];
+  const find = name => headings.find(h => h.textContent.startsWith(name));
+  const practice = find("練習中");
+  const shots = find("球筋");
+  const swing = find("スイングを");
+  const notes = find("振り返り");
+  if (!practice || !shots || !swing || !notes) return;
+
+  // Markdown の次の見出しまでをまとめ、元のリンクや表を保持する。
+  function collect(heading, boundary) {
+    const block = document.createElement("div");
+    while (heading.nextElementSibling && !heading.nextElementSibling.matches(boundary)) {
+      block.append(heading.nextElementSibling);
+    }
+    return block;
+  }
+
+  function fold(heading, boundary) {
+    const details = document.createElement("details");
+    details.className = "golf-note";
+    const summary = document.createElement("summary");
+    summary.textContent = heading.textContent;
+    details.append(summary, collect(heading, boundary));
+    heading.replaceWith(details);
+  }
+
+  const clubs = headings.slice(headings.indexOf(practice) + 1, headings.indexOf(shots));
+  const menu = document.createElement("div");
+  menu.className = "golf-clubs";
+  menu.setAttribute("role", "group");
+  menu.setAttribute("aria-label", "クラブ・ショット選択");
+  practice.after(menu);
+  const panels = clubs.map((heading, i) => {
+    const panel = collect(heading, "h2");
+    panel.className = "golf-panel";
+    panel.id = "golf-club-" + i;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = heading.textContent;
+    button.setAttribute("aria-controls", panel.id);
+    button.addEventListener("click", () => select(i));
+    menu.append(button);
+    const more = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = heading.textContent + "の詳しい打ち方";
+    more.append(summary);
+    const cues = panel.firstElementChild;
+    if (cues?.matches("ul")) {
+      while (cues.nextElementSibling) more.append(cues.nextElementSibling);
+      panel.append(more);
+    }
+    heading.replaceWith(panel);
+    return panel;
+  });
+  function select(index) {
+    panels.forEach((panel, i) => {
+      panel.hidden = i !== index;
+      menu.children[i].setAttribute("aria-pressed", String(i === index));
+    });
+  }
+  select(0);
+
+  const symptoms = [];
+  for (let node = shots.nextElementSibling; node && node !== swing; node = node.nextElementSibling) {
+    if (node.matches("h3")) symptoms.push(node);
+  }
+  symptoms.forEach(h => fold(h, "h2,h3"));
+  for (const h of headings.slice(headings.indexOf(swing) + 1)) {
+    if (h !== notes) fold(h, "h2");
+  }
+  const guide = document.createElement("section");
+  guide.className = "golf-guide";
+  guide.append(...root.children);
+  root.append(guide);
+}
+
 // 「原文」で始まる h3 を折りたたみに変換（デフォルト閉）。レッスン履歴の生データ用。
 function collapseRawSections(rootEl) {
   rootEl.querySelectorAll("h3").forEach((h3) => {
@@ -477,6 +554,7 @@ async function navigate(sectionId, { push = false } = {}) {
     }
     if (section.id === "golf") {
       collapseRawSections(container);
+      organizeGolf(container);
     }
     document.title = `${section.label} | Training Notes`;
     window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });

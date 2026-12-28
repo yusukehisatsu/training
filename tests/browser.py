@@ -77,6 +77,18 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
     for name in ("home", "lifestyle", "golf"):
         visit(name)
     expect(page.locator("details.raw pre")).to_have_count(len(Path("tests/public-raw.txt").read_text().splitlines()))
+    guide = page.locator(".golf-guide")
+    expect(guide.locator(":scope > ul > li")).to_have_count(3)
+    panel = guide.locator(".golf-panel:visible")
+    for club, cue in [("ドライバー", "両肘"), ("アイアン", "拳1個半"), ("アプローチ", "芝を滑らせ")]:
+        guide.get_by_role("button", name=club).click()
+        expect(panel.locator(":scope > ul")).to_contain_text(cue)
+        panel.locator("summary").first.click()
+        expect(panel.locator("h3").first).to_be_visible()
+        panel.locator("summary").first.click()
+    guide.get_by_text("右に出たまま戻らない", exact=True).click()
+    expect(guide.locator(".golf-note[open]")).to_contain_text("右足の前")
+    guide.get_by_text("レッスン履歴", exact=True).click()
     page.locator("details.raw summary").first.click()
     expect(page.locator("details.raw pre").first).to_be_visible()
     page.go_back()

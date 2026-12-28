@@ -4,17 +4,20 @@ permissions:
   contents: read
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: node --check docs/assets/js/app.js
       - run: python3 tests/check.py
       - run: python3 -m pip install -r tests/requirements.txt
-      - run: python3 -m playwright install --with-deps chromium
+      - name: Use Chrome preinstalled on the GitHub runner
+        run: |
+          google-chrome --version
+          echo "CHROMIUM_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
       - run: python3 tests/browser.py

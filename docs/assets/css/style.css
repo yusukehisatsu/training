@@ -720,3 +720,23 @@ a:hover { color: var(--c-accent); }
   padding: 11px 0;
 }
 .golf-note > summary::marker, .golf-panel summary { color: var(--c-accent-strong); }
+
+.golf-guide > h1 + blockquote {
+  background: var(--c-accent-soft);
+  border-left: 4px solid var(--c-accent-strong);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  color: var(--c-text);
+  font-size: .95rem;
+  line-height: 1.55;
+}
+.golf-guide > blockquote h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--c-accent-strong);
+}
+.golf-guide > blockquote ol { margin: 10px 0; padding-left: 1.4em; }
+.golf-guide > blockquote li { margin: 7px 0; }
+.golf-guide > blockquote li::marker { color: var(--c-accent-strong); font-weight: 700; }
+.golf-guide > blockquote p:last-child { font-size: .8rem; color: var(--c-text-soft); }
